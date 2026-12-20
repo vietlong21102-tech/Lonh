@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>VocabPencil AI - Học Từ Vựng, Đặt Câu & Luyện Nói</title>
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #f3e8ff 0%, #fce7f3 45%, #e0f2fe 100%);
+      --card-bg: rgba(255, 255, 255, 0.88);
+      --sidebar-bg: rgba(255, 255, 255, 0.78);
+      --border: rgba(148, 163, 184, 0.25);
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --primary: #ec4899;
+      --accent: #8b5cf6;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --shadow: 0 10px 30px rgba(31, 41, 55, 0.08);
+      --radius-lg: 22px;
+      --radius-md: 14px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg-gradient);
+      background-attachment: fixed;
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* AUTH SCREEN */
+    .auth-screen {
+      position: fixed; inset: 0; background: var(--bg-gradient);
+      display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 500; overflow-y: auto;
+    }
+    .auth-screen.hidden { display: none; }
+    .auth-card {
+      width: 100%; max-width: 430px; background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.9); border-radius: 26px; padding: 28px 26px;
+      box-shadow: 0 20px 50px rgba(31, 41, 55, 0.12); display: flex; flex-direction: column; gap: 13px;
+    }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; background: #f1f5f9; padding: 4px; border-radius: 14px; gap: 4px; }
+    .auth-tab { padding: 10px; border: none; border-radius: 11px; background: transparent; font-weight: 700; font-size: 14px; color: var(--text-muted); cursor: pointer; }
+    .auth-tab.active { background: white; color: var(--primary); box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .auth-error { color: var(--danger); font-size: 13px; font-weight: 600; min-height: 18px; text-align: center; line-height: 1.4; }
+    .storage-warn { display: none; background: #fef3c7; color: #92400e; font-size: 12px; padding: 8px 12px; border-radius: 10px; line-height: 1.4; }
+
+    /* APP SHELL */
+    .app-shell { display: grid; grid-template-columns: 275px 1fr; gap: 18px; max-width: 1400px; margin: 0 auto; padding: 16px; min-height: 100vh; }
+    .app-shell.hidden { display: none; }
+
+    .sidebar {
+      background: var(--sidebar-bg); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255,255,255,0.7); border-radius: var(--radius-lg); padding: 16px 14px;
+      display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow);
+      height: calc(100vh - 32px); position: sticky; top: 16px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; padding: 2px 6px 10px; border-bottom: 1px solid var(--border); }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 12px; background: linear-gradient(135deg, #ec4899, #8b5cf6);
+      color: white; display: grid; place-items: center; font-size: 19px; box-shadow: 0 4px 12px rgba(236, 72, 153, 0.3);
+    }
+    .brand-title { font-weight: 800; font-size: 16px; }
+    .brand-sub { font-size: 11px; color: var(--text-muted); }
+
+    .user-card {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: rgba(255,255,255,0.75); border: 1px solid var(--border); padding: 9px 11px; border-radius: 14px;
+    }
+    .user-info { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .user-avatar {
+      width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #8b5cf6, #3b82f6);
+      color: white; font-weight: 800; font-size: 13px; display: grid; place-items: center; flex-shrink: 0;
+    }
+    .user-name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-role { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .btn-icon-sm { border: 1px solid var(--border); background: white; border-radius: 9px; padding: 5px 8px; font-size: 12px; font-weight: 700; cursor: pointer; color: var(--text-muted); }
+
+    .nav-list { display: flex; flex-direction: column; gap: 5px; }
+    .nav-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px;
+      border-radius: var(--radius-md); border: none; background: transparent; color: var(--text-main);
+      font-size: 13.5px; font-weight: 600; cursor: pointer; text-align: left;
+    }
+    .nav-item:hover { background: rgba(255, 255, 255, 0.7); }
+    .nav-item.active { background: white; color: var(--primary); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05); }
+
+    .badge { background: var(--primary); color: white; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    .badge.soft { background: #e2e8f0; color: #475569; }
+    .badge.warn { background: #fef3c7; color: #b45309; }
+
+    .deck-section-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); font-weight: 700; padding: 4px 8px 0; }
+    .deck-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px; }
+    .deck-item {
+      display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 12px;
+      cursor: pointer; border: 1px solid transparent; background: rgba(255,255,255,0.45); font-size: 13.5px; font-weight: 600;
+    }
+    .deck-item.active { background: #fff; border-color: rgba(236, 72, 153, 0.35); box-shadow: 0 4px 12px rgba(236, 72, 153, 0.08); }
+    .deck-meta { font-size: 11px; color: var(--text-muted); font-weight: 500; }
+
+    .sidebar-footer { display: flex; flex-direction: column; gap: 7px; padding-top: 8px; border-top: 1px solid var(--border); }
+    .btn-create-deck { width: 100%; padding: 11px; border-radius: 999px; border: none; background: linear-gradient(135deg, #f472b6, #ec4899); color: white; font-weight: 700; font-size: 13.5px; cursor: pointer; }
+    .btn-ai-settings { width: 100%; padding: 8px; border-radius: 12px; border: 1px solid var(--border); background: rgba(255,255,255,0.8); font-size: 12px; font-weight: 700; color: var(--accent); cursor: pointer; }
+
+    .main-area { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .top-bar {
+      background: var(--card-bg); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255,255,255,0.75); border-radius: var(--radius-lg); padding: 10px 14px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; box-shadow: var(--shadow);
+    }
+    .mode-tabs { display: flex; flex-wrap: wrap; gap: 7px; }
+    .mode-tab {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 999px;
+      border: 1px solid transparent; background: rgba(241, 245, 249, 0.85); color: #475569; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .mode-tab.active { background: white; color: var(--primary); border-color: rgba(236, 72, 153, 0.35); box-shadow: 0 3px 10px rgba(236, 72, 153, 0.12); }
+    .mobile-menu-btn { display: none; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--border); background: white; font-weight: 700; cursor: pointer; }
+
+    .workspace-card {
+      background: var(--card-bg); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255,255,255,0.8); border-radius: var(--radius-lg); padding: 18px 20px;
+      box-shadow: var(--shadow); flex: 1; display: flex; flex-direction: column; gap: 14px;
+    }
+
+    .status-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+    .pill-group { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .pill { padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; border: 1px solid rgba(0,0,0,0.06); background: white; }
+    .pill.purple { background: #f3e8ff; color: #7e22ce; }
+    .pill.yellow { background: #fef3c7; color: #b45309; }
+    .pill.green { background: #dcfce7; color: #15803d; }
+
+    .btn-pill {
+      display: inline-flex; align-items: center; gap: 5px; padding: 7px 12px; border-radius: 999px;
+      border: 1px solid var(--border); background: white; font-size: 12.5px; font-weight: 600; cursor: pointer; color: var(--text-main);
+    }
+    .btn-pill.speak { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+
+    .prompt-box {
+      background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(248,250,252,0.9));
+      border: 1px solid var(--border); border-radius: 18px; padding: 18px 20px; text-align: center;
+    }
+    .prompt-label { font-size: 11px; font-weight: 800; letter-spacing: 1px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px; }
+    .prompt-meaning { font-size: 24px; font-weight: 800; color: #0f172a; line-height: 1.3; }
+    .prompt-hint { margin-top: 8px; font-size: 14px; color: var(--accent); font-weight: 600; min-height: 20px; }
+
+    .answer-reveal {
+      margin-top: 10px; padding: 10px 14px; border-radius: 12px; background: #fdf2f8; border: 1px dashed #f472b6;
+      display: none; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;
+    }
+    .answer-reveal.show { display: flex; }
+    .answer-word { font-size: 22px; font-weight: 800; color: var(--primary); }
+
+    .toolbar { display: flex; flex-direction: column; gap: 10px; background: rgba(248, 250, 252, 0.9); border: 1px solid var(--border); border-radius: 16px; padding: 10px 14px; }
+    .toolbar-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+    .tool-group { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .tool-btn {
+      padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border); background: white;
+      font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; color: var(--text-main);
+    }
+    .tool-btn.active { background: #fce7f3; color: #be185d; border-color: #f472b6; }
+    .tool-btn.toggle-on { background: #ede9fe; color: #6d28d9; border-color: #c4b5fd; }
+
+    .color-dot { width: 24px; height: 24px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 0 1px rgba(0,0,0,0.18); cursor: pointer; }
+    .color-dot.active { transform: scale(1.22); box-shadow: 0 0 0 2.5px var(--primary); }
+    .stroke-control { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--text-muted); }
+    .stroke-control input[type="range"] { width: 85px; accent-color: var(--primary); }
+
+    .canvas-wrapper { position: relative; background: #ffffff; border: 2px solid #e2e8f0; border-radius: 20px; height: 300px; overflow: hidden; touch-action: none; }
+    .canvas-wrapper.lined { background-image: repeating-linear-gradient(to bottom, transparent 0px, transparent 47px, #e2e8f0 48px); }
+    .canvas-badge { position: absolute; top: 10px; left: 14px; font-size: 11.5px; color: #94a3b8; font-weight: 600; pointer-events: none; z-index: 2; background: rgba(255,255,255,0.85); padding: 2px 8px; border-radius: 999px; }
+    .trace-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: clamp(44px, 7vw, 76px); font-weight: 700; letter-spacing: 3px; color: rgba(148, 163, 184, 0.25); pointer-events: none; user-select: none; z-index: 1; font-family: "Georgia", serif; }
+    #drawCanvas { position: relative; z-index: 3; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
+
+    .bottom-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+    .btn-action {
+      padding: 10px 15px; border-radius: 14px; border: 1px solid var(--border); background: white;
+      font-size: 13.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; color: var(--text-main);
+    }
+    .btn-action:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-action.primary { background: linear-gradient(135deg, #8b5cf6, #ec4899); color: white; border: none; box-shadow: 0 6px 16px rgba(139, 92, 246, 0.25); }
+    .btn-action.ai { background: linear-gradient(135deg, #2563eb, #8b5cf6); color: white; border: none; }
+    .btn-action.green { background: linear-gradient(135deg, #10b981, #059669); color: white; border: none; }
+    .btn-action.yellow { background: #fef08a; border-color: #fde047; color: #854d0e; }
+    .btn-action.dark { background: #1e293b; color: white; border: none; }
+
+    .srs-bar { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; padding: 10px; background: rgba(248, 250, 252, 0.9); border-radius: 14px; border: 1px solid var(--border); }
+    .srs-btn { padding: 8px 14px; border-radius: 12px; border: none; font-weight: 700; font-size: 13px; cursor: pointer; color: white; }
+    .srs-again { background: #ef4444; } .srs-hard { background: #f59e0b; } .srs-good { background: #10b981; } .srs-easy { background: #3b82f6; }
+
+    .flashcard-scene { perspective: 1000px; height: 300px; cursor: pointer; }
+    .flashcard { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.55s cubic-bezier(0.2, 0.85, 0.4, 1); }
+    .flashcard.flipped { transform: rotateY(180deg); }
+    .flashcard-face {
+      position: absolute; inset: 0; backface-visibility: hidden; background: white; border-radius: 22px; border: 1px solid var(--border);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center;
+    }
+    .flashcard-back { transform: rotateY(180deg); background: linear-gradient(135deg, #fdf2f8, #f5f3ff); }
+
+    .quiz-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 10px; }
+    .quiz-opt { padding: 16px; border-radius: 16px; border: 2px solid #e2e8f0; background: white; font-size: 16px; font-weight: 700; cursor: pointer; text-align: center; }
+    .quiz-opt.correct { background: #dcfce7; border-color: #10b981; color: #065f46; }
+    .quiz-opt.wrong { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+
+    .dictation-input {
+      width: 100%; max-width: 440px; margin: 14px auto; display: block;
+      padding: 14px 18px; border-radius: 16px; border: 2px solid #cbd5e1; font-size: 20px; font-weight: 700; text-align: center; outline: none;
+    }
+
+    .sub-tabs { display: inline-flex; background: #f1f5f9; padding: 4px; border-radius: 14px; gap: 4px; align-self: flex-start; }
+    .sub-tab { padding: 8px 16px; border-radius: 10px; border: none; background: transparent; font-weight: 700; font-size: 13.5px; color: var(--text-muted); cursor: pointer; }
+    .sub-tab.active { background: white; color: var(--accent); box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+
+    .practice-card { background: white; border: 1px solid var(--border); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .ai-feedback-box { background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 14px; padding: 14px; font-size: 14px; line-height: 1.6; display: none; }
+    .ai-feedback-box.show { display: block; }
+
+    .mic-btn {
+      width: 78px; height: 78px; border-radius: 50%; border: none;
+      background: linear-gradient(135deg, #ec4899, #8b5cf6); color: white; font-size: 30px;
+      cursor: pointer; margin: 8px auto; display: grid; place-items: center;
+      box-shadow: 0 10px 25px rgba(236, 72, 153, 0.35);
+    }
+    .mic-btn.recording { background: #ef4444; animation: pulseMic 1.1s infinite; }
+    @keyframes pulseMic {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+      70% { transform: scale(1.06); box-shadow: 0 0 0 16px rgba(239, 68, 68, 0); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    .word-chip { display: inline-block; padding: 3px 8px; border-radius: 8px; margin: 2px; font-weight: 700; font-size: 15px; }
+    .word-chip.ok { background: #dcfce7; color: #166534; }
+    .word-chip.miss { background: #fee2e2; color: #991b1b; text-decoration: underline wavy #ef4444; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .stat-card { background: white; border-radius: 18px; padding: 16px; border: 1px solid var(--border); }
+    .stat-num { font-size: 28px; font-weight: 800; color: var(--primary); }
+    .stat-label { font-size: 13px; color: var(--text-muted); font-weight: 600; margin-top: 4px; }
+
+    .word-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .word-table th, .word-table td { padding: 10px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+    .word-table th { color: var(--text-muted); font-size: 12px; text-transform: uppercase; }
+    .missing-meaning { background: #fffbeb; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.48);
+      backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 600;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: white; border-radius: 22px; width: 100%; max-width: 600px; max-height: 92vh; overflow-y: auto;
+      padding: 22px; box-shadow: 0 20px 50px rgba(0,0,0,0.22); display: flex; flex-direction: column; gap: 12px;
+    }
+    .form-input, .form-select, .form-textarea {
+      width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid #cbd5e1; font-family: inherit; font-size: 15px; background: white; color: var(--text-main);
+    }
+    .form-textarea { min-height: 110px; resize: vertical; }
+
+    .ai-box { background: linear-gradient(135deg, #eff6ff, #f5f3ff); border: 1px solid #c7d2fe; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .ai-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .inline-key-box { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+    #confettiCanvas { position: fixed; inset: 0; pointer-events: none; z-index: 700; }
+
+    @media (max-width: 960px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: fixed; left: -300px; top: 0; bottom: 0; height: 100vh; width: 280px;
+        z-index: 90; transition: left 0.25s ease; border-radius: 0 22px 22px 0;
+      }
+      .sidebar.open { left: 0; }
+      .mobile-menu-btn { display: inline-flex; align-items: center; gap: 6px; }
+      .quiz-options, .ai-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- AUTH SCREEN -->
+  <section class="auth-screen" id="authScreen">
+    <div class="auth-card">
+      <div style="text-align:center;">
+        <div class="brand-icon" style="margin:0 auto 10px; width:52px; height:52px; font-size:26px;">✍️</div>
+        <h2 style="margin:0; font-size:22px;">VocabPencil AI</h2>
+        <p style="margin:4px 0 0; font-size:13px; color:var(--text-muted);">Viết tay Apple Pencil • Tạo từ AI • Đặt câu & Luyện nói</p>
+      </div>
+
+      <div class="storage-warn" id="storageWarn">
+        ⚠️ Trình duyệt hiện tại không hỗ trợ lưu lâu dài (do chế độ ẩn danh hoặc xem trước app Tệp). Bạn vẫn đăng nhập dùng tạm được!
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">Đăng nhập</button>
+        <button type="button" class="auth-tab" id="tabRegister" onclick="switchAuthTab('register')">Đăng ký tài khoản</button>
+      </div>
+
+      <div id="registerNameWrap" style="display:none;">
+        <input type="text" id="authDisplayName" class="form-input" placeholder="Tên hiển thị (VD: Minh Anh)" />
+      </div>
+      <input type="text" id="authUsername" class="form-input" placeholder="Tên đăng nhập hoặc Email" autocomplete="username" autocapitalize="none" />
+      <input type="password" id="authPassword" class="form-input" placeholder="Mật khẩu (tối thiểu 3 ký tự)" autocomplete="current-password" />
+
+      <div class="auth-error" id="authError"></div>
+
+      <button type="button" class="btn-action primary" style="justify-content:center; width:100%;" id="authSubmitBtn" onclick="handleAuthSubmit()">
+        Đăng nhập
+      </button>
+
+      <div style="display:flex; align-items:center; gap:10px; color:var(--text-muted); font-size:12px;">
+        <hr style="flex:1; border:none; border-top:1px solid var(--border);" /><span>hoặc</span><hr style="flex:1; border:none; border-top:1px solid var(--border);" />
+      </div>
+
+      <button type="button" class="btn-action" style="justify-content:center; width:100%;" onclick="loginAsGuest()">
+        🚀 Dùng thử nhanh (Tài khoản Khách)
+      </button>
+    </div>
+  </section>
+
+  <!-- MAIN APP -->
+  <div class="app-shell hidden" id="appShell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-icon">✍️</div>
+        <div>
+          <div class="brand-title">VocabPencil AI</div>
+          <div class="brand-sub">Học & Viết Tay iPad</div>
+        </div>
+      </div>
+
+      <div class="user-card">
+        <div class="user-info">
+          <div class="user-avatar" id="userAvatar">U</div>
+          <div style="min-width:0;">
+            <div class="user-name" id="userDisplayName">Người dùng</div>
+            <div class="user-role" id="userHandle">@user</div>
+          </div>
+        </div>
+        <button type="button" class="btn-icon-sm" onclick="logoutUser()">Thoát</button>
+      </div>
+
+      <div class="nav-list">
+        <button type="button" class="nav-item" id="navOverview" onclick="switchView('overview')"><span>📊 Tổng quan & Tiến độ</span></button>
+        <button type="button" class="nav-item active" id="navStudy" onclick="switchView('study')"><span>📚 Thư viện bộ từ</span></button>
+        <button type="button" class="nav-item" id="navSRS" onclick="startSRSReview()">
+          <span>🧠 Ôn tập SRS</span>
+          <span class="badge" id="srsDueBadge">0</span>
+        </button>
+      </div>
+
+      <div class="deck-section-label">Bộ từ vựng của bạn</div>
+      <div class="deck-list" id="deckList"></div>
+
+      <div class="sidebar-footer">
+        <button type="button" class="btn-create-deck" onclick="openDeckModal()">+ Tạo bộ từ mới (AI / Tự nhập)</button>
+        <button type="button" class="btn-ai-settings" id="sidebarApiBtn" onclick="openApiKeyModal()">🤖 Cài đặt Gemini AI Key</button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="top-bar">
+        <button type="button" class="mobile-menu-btn" onclick="toggleSidebar()">☰ Menu</button>
+        <div class="mode-tabs" id="modeTabs">
+          <button type="button" class="mode-tab active" data-mode="handwriting" onclick="setMode('handwriting')">✍️ Viết tay</button>
+          <button type="button" class="mode-tab" data-mode="flashcard" onclick="setMode('flashcard')">🗂️ Flashcard</button>
+          <button type="button" class="mode-tab" data-mode="quiz" onclick="setMode('quiz')">🎯 Trắc nghiệm</button>
+          <button type="button" class="mode-tab" data-mode="dictation" onclick="setMode('dictation')">🎧 Điền từ</button>
+          <button type="button" class="mode-tab" data-mode="extra" onclick="setMode('extra')">🌟 Extra Practice</button>
+          <button type="button" class="mode-tab" data-mode="wordlist" onclick="setMode('wordlist')">📋 Danh sách từ</button>
+        </div>
+      </header>
+
+      <section class="workspace-card" id="workspace"></section>
+    </main>
+  </div>
+
+  <!-- MODAL: CREATE DECK -->
+  <div class="modal-backdrop" id="deckModal">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0;">➕ Tạo bộ từ vựng mới</h3>
+        <button type="button" class="btn-icon-sm" onclick="closeDeckModal()">✕</button>
+      </div>
+
+      <div class="inline-key-box" id="deckModalKeyBox" style="display:none;">
+        <div style="font-size:12.5px; font-weight:700; color:#9a3412;">
+          🔑 Bạn cần nhập Gemini API Key miễn phí (lấy tại <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:#ea580c;">Google AI Studio</a>) để dùng AI:
+        </div>
+        <div style="display:flex; gap:6px;">
+          <input type="password" id="deckInlineApiKey" class="form-input" style="padding:8px 10px; font-size:13px;" placeholder="Dán key AIzaSy... vào đây" />
+          <button type="button" class="btn-action primary" style="padding:8px 12px; white-space:nowrap;" onclick="saveInlineKey('deckInlineApiKey')">Lưu Key</button>
+        </div>
+      </div>
+
+      <div class="sub-tabs">
+        <button type="button" class="sub-tab active" id="deckAiTabTopic" onclick="switchDeckAiTab('topic')">✨ AI theo chủ đề</button>
+        <button type="button" class="sub-tab" id="deckAiTabCustom" onclick="switchDeckAiTab('custom')">📝 Từ của tôi → AI dịch</button>
+      </div>
+
+      <div class="ai-box" id="deckAiTopicBox">
+        <div style="font-weight:800; font-size:13.5px; color:#4338ca;">AI tự nghĩ từ vựng theo chủ đề bạn chọn:</div>
+        <input type="text" id="aiTopicInput" class="form-input" placeholder="Nhập chủ đề (VD: IELTS Environment, Tiếng Anh IT...)" />
+        <div class="ai-row">
+          <select id="aiLevelSelect" class="form-select">
+            <option value="Cơ bản (A1-A2)">Trình độ: Cơ bản (A1-A2)</option>
+            <option value="Trung cấp (B1-B2)" selected>Trình độ: Trung cấp (B1-B2)</option>
+            <option value="Nâng cao / IELTS (C1-C2)">Trình độ: IELTS / C1-C2</option>
+          </select>
+          <select id="aiCountSelect" class="form-select">
+            <option value="5">Số lượng: 5 từ</option>
+            <option value="8" selected>Số lượng: 8 từ</option>
+            <option value="12">Số lượng: 12 từ</option>
+          </select>
+        </div>
+        <button type="button" class="btn-action ai" id="btnGenerateAIDeck" style="justify-content:center;" onclick="generateDeckWithAI()">
+          ✨ Nhờ AI soạn bộ từ theo chủ đề
+        </button>
+      </div>
+
+      <div class="ai-box" id="deckAiCustomBox" style="display:none;">
+        <div style="font-weight:800; font-size:13.5px; color:#4338ca;">Nhập/dán các từ tiếng Anh của bạn, AI sẽ tự thêm IPA, nghĩa & ví dụ:</div>
+        <textarea id="aiCustomWordsInput" class="form-textarea" style="min-height:85px;" placeholder="VD: serendipity, resilient, take for granted&#10;hoặc mỗi dòng 1 từ..."></textarea>
+        <button type="button" class="btn-action ai" id="btnEnrichCustomDeck" style="justify-content:center;" onclick="enrichCustomWordsToDeck()">
+          ✨ AI tạo phiên âm & nghĩa cho các từ trên
+        </button>
+      </div>
+
+      <div id="aiModalStatus" style="font-size:13px; font-weight:600; color:#4338ca; line-height:1.4;"></div>
+
+      <label style="font-size:12.5px; font-weight:700; color:var(--text-muted);">Tên bộ từ:</label>
+      <input type="text" id="newDeckTitle" class="form-input" placeholder="VD: Từ vựng tự chọn tuần 1" />
+
+      <label style="font-size:12.5px; color:var(--text-muted); font-weight:600;">
+        Danh sách từ (có thể tự gõ hoặc để AI điền ở trên):
+      </label>
+      <textarea id="newDeckWords" class="form-textarea" placeholder="ubiquitous | /juːˈbɪk.wɪ.təs/ | Có mặt ở khắp mọi nơi&#10;serendipity"></textarea>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" class="btn-action" onclick="closeDeckModal()">Hủy</button>
+        <button type="button" class="btn-action primary" onclick="saveNewDeck()">💾 Lưu bộ từ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD OR EDIT WORD -->
+  <div class="modal-backdrop" id="wordModal">
+    <div class="modal-box">
+      <h3 style="margin:0;" id="wordModalTitle">📝 Thêm từ mới</h3>
+      <input type="hidden" id="editWordId" value="" />
+      <label style="font-size:12px; font-weight:700; color:var(--text-muted);">Từ tiếng Anh *</label>
+      <input type="text" id="addWordEn" class="form-input" placeholder="VD: pragmatic" />
+      <label style="font-size:12px; font-weight:700; color:var(--text-muted);">Phiên âm IPA (tùy chọn)</label>
+      <input type="text" id="addWordIpa" class="form-input" placeholder="VD: /præɡˈmæt.ɪk/" />
+      <label style="font-size:12px; font-weight:700; color:var(--text-muted);">Nghĩa tiếng Việt (có thể để trống để AI điền sau)</label>
+      <input type="text" id="addWordVi" class="form-input" placeholder="VD: Thực tế, thực dụng" />
+      <label style="font-size:12px; font-weight:700; color:var(--text-muted);">Câu tự đặt / Ví dụ của bạn (tùy chọn)</label>
+      <input type="text" id="addWordSentence" class="form-input" placeholder="VD: She took a pragmatic approach to the problem." />
+
+      <div id="wordModalStatus" style="font-size:12.5px; font-weight:600; color:#4338ca; line-height:1.4;"></div>
+      <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+        <button type="button" class="btn-action ai" id="btnAiSingleWord" onclick="aiFillSingleWord()">✨ AI tự điền nghĩa & IPA</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-action" onclick="closeWordModal()">Hủy</button>
+          <button type="button" class="btn-action primary" onclick="saveWordModal()">💾 Lưu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AI ADD MY OWN WORDS -->
+  <div class="modal-backdrop" id="aiMyWordsModal">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0;">✨ Tự thêm từ của bạn bằng AI</h3>
+        <button type="button" class="btn-icon-sm" onclick="closeAiMyWordsModal()">✕</button>
+      </div>
+      <div class="inline-key-box" id="myWordsKeyBox" style="display:none;">
+        <div style="font-size:12.5px; font-weight:700; color:#9a3412;">
+          🔑 Nhập Gemini API Key miễn phí (<a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:#ea580c;">Lấy tại đây</a>):
+        </div>
+        <div style="display:flex; gap:6px;">
+          <input type="password" id="myWordsInlineApiKey" class="form-input" style="padding:8px 10px; font-size:13px;" placeholder="Dán key AIzaSy... vào đây" />
+          <button type="button" class="btn-action primary" style="padding:8px 12px; white-space:nowrap;" onclick="saveInlineKey('myWordsInlineApiKey')">Lưu Key</button>
+        </div>
+      </div>
+      <p style="margin:0; font-size:13px; color:var(--text-muted);">
+        Nhập các từ hoặc cụm từ tiếng Anh bạn muốn học (cách nhau bởi dấu phẩy hoặc xuống dòng). AI sẽ tự tạo phiên âm IPA, nghĩa tiếng Việt & câu mẫu rồi thêm vào bộ hiện tại.
+      </p>
+      <textarea id="aiMyWordsInput" class="form-textarea" placeholder="VD:&#10;eloquent&#10;procrastinate&#10;make ends meet"></textarea>
+      <div id="aiMyWordsStatus" style="font-size:13px; font-weight:600; color:#4338ca; line-height:1.4;"></div>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" class="btn-action" onclick="closeAiMyWordsModal()">Đóng</button>
+        <button type="button" class="btn-action ai" id="btnAiMyWords" onclick="addMyWordsWithAI()">✨ AI dịch & Thêm vào bộ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: GEMINI API KEY -->
+  <div class="modal-backdrop" id="apiKeyModal">
+    <div class="modal-box">
+      <h3 style="margin:0;">🤖 Cài đặt Google Gemini API Key</h3>
+      <p style="margin:0; font-size:13px; color:var(--text-muted); line-height:1.5;">
+        1. Mở <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:var(--accent); font-weight:700;">Google AI Studio</a> -> Đăng nhập Gmail -> Bấm <b>Create API key</b>.<br>
+        2. Copy đoạn mã bắt đầu bằng <code>AIza...</code> và dán vào ô bên dưới:
+      </p>
+      <input type="password" id="geminiApiKeyInput" class="form-input" placeholder="AIzaSy..." />
+      <div id="apiKeyStatus" style="font-size:12.5px; font-weight:600; color:#10b981;"></div>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" class="btn-action" onclick="closeApiKeyModal()">Đóng</button>
+        <button type="button" class="btn-action primary" onclick="saveApiKey()">💾 Lưu API Key</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== SAFE STORAGE ====================
+    const memoryStorage = {};
+    let storageSupported = true;
+    try { localStorage.setItem('__test_vp__', '1'); localStorage.removeItem('__test_vp__'); }
+    catch { storageSupported = false; }
+
+    const safeStorage = {
+      get(k) { try { if (storageSupported) return localStorage.getItem(k); } catch {} return memoryStorage[k] || null; },
+      set(k, v) { memoryStorage[k] = v; try { if (storageSupported) localStorage.setItem(k, v); } catch {} },
+      remove(k) { delete memoryStorage[k]; try { if (storageSupported) localStorage.removeItem(k); } catch {} }
+    };
+    if (!storageSupported) document.getElementById('storageWarn').style.display = 'block';
+
+    // ==================== CONSTANTS & STATE ====================
+    const USERS_KEY = 'vocab_pencil_users_v2';
+    const SESSION_KEY = 'vocab_pencil_session_v2';
+
+    const DEFAULT_DECKS = [
+      {
+        id: 'deck_ielts',
+        name: 'IELTS Vocabulary C1-C2',
+        words: [
+          { id: 'w1', en: 'ubiquitous', ipa: '/juːˈbɪk.wɪ.təs/', vi: 'Có mặt ở khắp mọi nơi, phổ biến rộng rãi', userSentence: 'Smartphones have become ubiquitous in modern life.', writes: 0, interval: 0, ease: 2.5, nextReview: 0 },
+          { id: 'w2', en: 'resilient', ipa: '/rɪˈzɪl.jənt/', vi: 'Kiên cường, có khả năng phục hồi nhanh', userSentence: '', writes: 0, interval: 0, ease: 2.5, nextReview: 0 },
+          { id: 'w3', en: 'ambiguous', ipa: '/æmˈbɪɡ.ju.əs/', vi: 'Mơ hồ, không rõ ràng', userSentence: '', writes: 0, interval: 0, ease: 2.5, nextReview: 0 },
+          { id: 'w4', en: 'mitigate', ipa: '/ˈmɪt.ɪ.ɡeɪt/', vi: 'Làm dịu bớt, giảm nhẹ tác hại', userSentence: '', writes: 0, interval: 0, ease: 2.5, nextReview: 0 },
+          { id: 'w5', en: 'pragmatic', ipa: '/præɡˈmæt.ɪk/', vi: '', userSentence: '', writes: 0, interval: 0, ease: 2.5, nextReview: 0 }
+        ]
+      }
+    ];
+
+    let authMode = 'login';
+    let currentUser = null;
+    let recognition = null;
+    let isRecording = false;
+
+    let state = {
+      decks: [],
+      activeDeckId: 'deck_ielts',
+      geminiApiKey: '',
+      workingModel: 'gemini-3.8-flash',
+      activeView: 'study',
+      activeMode: 'handwriting',
+      extraSubMode: 'sentence',
+      speakingTarget: 'sentence',
+      lastSpokenTranscript: '',
+      lastAiSentenceFeedback: '',
+      wordIndex: 0,
+      srsQueue: [],
+      draw: {
+        tool: 'pen', color: '#1e293b', size: 4,
+        palmMode: 'auto', detectedPen: false,
+        showTrace: false, showLines: true, showHint: false, showAnswer: false
+      }
+    };
+
+    // ==================== AUTH ====================
+    function simpleHash(str) {
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) { hash = ((hash << 5) - hash) + str.charCodeAt(i); hash |= 0; }
+      return 'h_' + Math.abs(hash).toString(36) + '_' + str.length;
+    }
+    function getUsers() { try { return JSON.parse(safeStorage.get(USERS_KEY)) || {}; } catch { return {}; } }
+    function saveUsers(u) { safeStorage.set(USERS_KEY, JSON.stringify(u)); }
+
+    function switchAuthTab(mode) {
+      authMode = mode;
+      document.getElementById('tabLogin').classList.toggle('active', mode === 'login');
+      document.getElementById('tabRegister').classList.toggle('active', mode === 'register');
+      document.getElementById('registerNameWrap').style.display = mode === 'register' ? 'block' : 'none';
+      document.getElementById('authSubmitBtn').textContent = mode === 'login' ? 'Đăng nhập' : 'Tạo tài khoản & Bắt đầu';
+      document.getElementById('authError').textContent = '';
+    }
+
+    function handleAuthSubmit() {
+      const rawUsername = document.getElementById('authUsername').value.trim();
+      const username = rawUsername.toLowerCase();
+      const password = document.getElementById('authPassword').value;
+      const displayName = document.getElementById('authDisplayName').value.trim();
+      const errEl = document.getElementById('authError');
+
+      if (!username || !password) { errEl.textContent = 'Vui lòng nhập tên đăng nhập và mật khẩu.'; return; }
+      if (username.length < 2) { errEl.textContent = 'Tên đăng nhập cần ít nhất 2 ký tự.'; return; }
+
+      const users = getUsers();
+      if (authMode === 'register') {
+        if (users[username]) { errEl.textContent = 'Tên đăng nhập đã tồn tại! Hãy chuyển sang "Đăng nhập".'; return; }
+        if (password.length < 3) { errEl.textContent = 'Mật khẩu cần ít nhất 3 ký tự.'; return; }
+        users[username] = { username, displayName: displayName || rawUsername, passwordHash: simpleHash(password), createdAt: Date.now() };
+        saveUsers(users);
+        completeLogin(users[username]);
+      } else {
+        const user = users[username];
+        if (!user) { errEl.textContent = 'Tài khoản chưa tồn tại. Hãy chuyển sang tab "Đăng ký tài khoản"!'; return; }
+        if (user.passwordHash !== simpleHash(password)) { errEl.textContent = 'Sai mật khẩu!'; return; }
+        completeLogin(user);
+      }
+    }
+
+    function loginAsGuest() { completeLogin({ username: 'guest', displayName: 'Khách dùng thử' }); }
+    function completeLogin(user) {
+      currentUser = { username: user.username, displayName: user.displayName };
+      safeStorage.set(SESSION_KEY, JSON.stringify(currentUser));
+      document.getElementById('authError').textContent = '';
+      document.getElementById('authPassword').value = '';
+      showAppForUser();
+    }
+    function logoutUser() {
+      safeStorage.remove(SESSION_KEY);
+      currentUser = null;
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('authScreen').classList.remove('hidden');
+    }
+    function checkExistingSession() {
+      try {
+        const raw = safeStorage.get(SESSION_KEY);
+        if (raw) { currentUser = JSON.parse(raw); if (currentUser?.username) { showAppForUser(); return; } }
+      } catch {}
+      document.getElementById('authScreen').classList.remove('hidden');
+      document.getElementById('appShell').classList.add('hidden');
+    }
+    function showAppForUser() {
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      document.getElementById('userDisplayName').textContent = currentUser.displayName;
+      document.getElementById('userHandle').textContent = '@' + currentUser.username;
+      document.getElementById('userAvatar').textContent = (currentUser.displayName || 'U').charAt(0).toUpperCase();
+      loadUserData(); renderAll();
+    }
+
+    // ==================== USER DATA ====================
+    function getUserStorageKey() { return `vocab_pencil_data_${currentUser ? currentUser.username : 'guest'}`; }
+    function loadUserData() {
+      try {
+        const raw = safeStorage.get(getUserStorageKey());
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.decks = (parsed.decks && parsed.decks.length) ? parsed.decks : JSON.parse(JSON.stringify(DEFAULT_DECKS));
+          state.activeDeckId = parsed.activeDeckId || state.decks[0].id;
+          state.geminiApiKey = parsed.geminiApiKey || '';
+          state.workingModel = parsed.workingModel || 'gemini-3.8-flash';
+          state.wordIndex = 0;
+          updateApiButtonBadge();
+          return;
+        }
+      } catch {}
+      state.decks = JSON.parse(JSON.stringify(DEFAULT_DECKS));
+      state.activeDeckId = state.decks[0].id; state.geminiApiKey = ''; saveState();
+    }
+    function saveState() {
+      if (!currentUser) return;
+      safeStorage.set(getUserStorageKey(), JSON.stringify({
+        decks: state.decks, activeDeckId: state.activeDeckId,
+        geminiApiKey: state.geminiApiKey, workingModel: state.workingModel
+      }));
+      updateSRSBadge();
+      updateApiButtonBadge();
+    }
+    function updateApiButtonBadge() {
+      const btn = document.getElementById('sidebarApiBtn');
+      if (btn) btn.textContent = state.geminiApiKey ? '🤖 Gemini AI: Đã gắn Key ✅' : '🤖 Cài đặt Gemini AI Key ⚠️';
+    }
+
+    // ==================== GEMINI AI (AUTO-DISCOVER & GEMINI 3.8 FLASH) ====================
+    function openApiKeyModal() {
+      document.getElementById('geminiApiKeyInput').value = state.geminiApiKey || '';
+      document.getElementById('apiKeyStatus').textContent = '';
+      document.getElementById('apiKeyModal').classList.add('open');
+    }
+    function closeApiKeyModal() { document.getElementById('apiKeyModal').classList.remove('open'); }
+    function saveApiKey() {
+      state.geminiApiKey = document.getElementById('geminiApiKeyInput').value.trim();
+      saveState(); syncInlineKeyBoxes(); closeApiKeyModal();
+    }
+    function saveInlineKey(inputId) {
+      const val = document.getElementById(inputId)?.value.trim();
+      if (!val) return alert('Vui lòng dán mã API Key vào ô!');
+      state.geminiApiKey = val; saveState(); syncInlineKeyBoxes();
+    }
+    function syncInlineKeyBoxes() {
+      const hasKey = Boolean(state.geminiApiKey && state.geminiApiKey.trim());
+      const box1 = document.getElementById('deckModalKeyBox');
+      const box2 = document.getElementById('myWordsKeyBox');
+      if (box1) box1.style.display = hasKey ? 'none' : 'flex';
+      if (box2) box2.style.display = hasKey ? 'none' : 'flex';
+    }
+
+    function extractJsonArray(rawText) {
+      const cleaned = rawText.replace(/```json|```/gi, '').trim();
+      try {
+        const parsed = JSON.parse(cleaned);
+        if (Array.isArray(parsed)) return parsed;
+        if (parsed && typeof parsed === 'object') {
+          const arr = Object.values(parsed).find(v => Array.isArray(v));
+          if (arr) return arr;
+          return [parsed];
+        }
+      } catch {}
+      const start = cleaned.indexOf('[');
+      const end = cleaned.lastIndexOf(']');
+      if (start !== -1 && end > start) return JSON.parse(cleaned.slice(start, end + 1));
+      throw new Error('AI trả về định dạng chưa chuẩn, vui lòng bấm tạo lại lần nữa.');
+    }
+
+    function friendlyAiError(msg) {
+      const lower = String(msg || '').toLowerCase();
+      if (lower.includes('api_key_invalid') || lower.includes('api key not valid')) {
+        return 'API Key không hợp lệ! Hãy kiểm tra lại key lấy từ aistudio.google.com.';
+      }
+      if (lower.includes('quota') || lower.includes('429') || lower.includes('resource_exhausted')) {
+        return 'Key đang bị giới hạn lượt gọi/phút. Bạn đợi 20-30 giây rồi bấm lại nhé.';
+      }
+      if (lower.includes('failed to fetch') || lower.includes('load failed') || lower.includes('networkerror')) {
+        return 'Không kết nối được mạng tới Google AI! Nếu đang mở xem trước trong app Tệp trên iPad, hãy mở bằng Safari hoặc đưa lên web.';
+      }
+      return msg;
+    }
+
+    async function discoverFlashModels(apiKey) {
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+        if (!res.ok) return [];
+        const data = await res.json();
+        const list = (data.models || [])
+          .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+          .map(m => m.name.replace(/^models\//, ''))
+          .filter(n => !n.includes('embedding') && !n.includes('imagen') && !n.includes('veo'));
+        list.sort((a, b) => {
+          const aScore = (a.includes('flash') && !a.includes('lite') ? 2 : a.includes('flash') ? 1 : 0);
+          const bScore = (b.includes('flash') && !b.includes('lite') ? 2 : b.includes('flash') ? 1 : 0);
+          if (aScore !== bScore) return bScore - aScore;
+          return b.localeCompare(a, undefined, { numeric: true });
+        });
+        return list.slice(0, 6);
+      } catch {
+        return [];
+      }
+    }
+
+    async function tryModelRequest(apiKey, model, promptText, expectJson, forcePlain = false) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const body = { contents: [{ parts: [{ text: promptText }] }], generationConfig: { temperature: 0.6 } };
+      if (expectJson && !forcePlain) body.generationConfig.responseMimeType = 'application/json';
+
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (!res.ok) {
+        if (res.status === 400 && expectJson && !forcePlain) {
+          return tryModelRequest(apiKey, model, promptText, true, true);
+        }
+        const errData = await res.json().catch(() => ({}));
+        const err = new Error(errData?.error?.message || `HTTP ${res.status}`);
+        err.status = res.status;
+        throw err;
+      }
+
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      if (!text) throw new Error('AI không trả về nội dung.');
+      return expectJson ? extractJsonArray(text) : text;
+    }
+
+    async function callGeminiAPI(promptText, expectJson = true) {
+      const apiKey = (state.geminiApiKey || '').trim();
+      if (!apiKey) {
+        syncInlineKeyBoxes();
+        openApiKeyModal();
+        throw new Error('Bạn chưa nhập Gemini API Key! Hãy dán API Key miễn phí vào ô cài đặt.');
+      }
+
+      const tried = new Set();
+      const initialCandidates = [state.workingModel, 'gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3-flash', 'gemini-2.5-flash'].filter(Boolean);
+      let lastError = null;
+
+      for (const model of initialCandidates) {
+        if (tried.has(model)) continue;
+        tried.add(model);
+        try {
+          const result = await tryModelRequest(apiKey, model, promptText, expectJson);
+          if (state.workingModel !== model) { state.workingModel = model; saveState(); }
+          return result;
+        } catch (err) {
+          lastError = err;
+          const msgLower = String(err.message || '').toLowerCase();
+          if (msgLower.includes('api_key_invalid') || msgLower.includes('api key not valid') || msgLower.includes('failed to fetch') || msgLower.includes('load failed')) {
+            throw new Error(friendlyAiError(err.message));
+          }
+        }
+      }
+
+      // Auto-discover latest active model for this API Key
+      const discovered = await discoverFlashModels(apiKey);
+      for (const model of discovered) {
+        if (tried.has(model)) continue;
+        tried.add(model);
+        try {
+          const result = await tryModelRequest(apiKey, model, promptText, expectJson);
+          state.workingModel = model;
+          saveState();
+          return result;
+        } catch (err) {
+          lastError = err;
+        }
+      }
+
+      throw new Error(friendlyAiError(lastError ? lastError.message : 'Không thể kết nối AI.'));
+    }
+
+    function switchDeckAiTab(tab) {
+      document.getElementById('deckAiTabTopic').classList.toggle('active', tab === 'topic');
+      document.getElementById('deckAiTabCustom').classList.toggle('active', tab === 'custom');
+      document.getElementById('deckAiTopicBox').style.display = tab === 'topic' ? 'flex' : 'none';
+      document.getElementById('deckAiCustomBox').style.display = tab === 'custom' ? 'flex' : 'none';
+    }
+
+    async function generateDeckWithAI() {
+      const topic = document.getElementById('aiTopicInput').value.trim();
+      const level = document.getElementById('aiLevelSelect').value;
+      const count = document.getElementById('aiCountSelect').value;
+      const statusEl = document.getElementById('aiModalStatus');
+      const btn = document.getElementById('btnGenerateAIDeck');
+      if (!topic) { statusEl.style.color = '#ef4444'; statusEl.textContent = 'Vui lòng nhập chủ đề!'; return; }
+
+      btn.disabled = true; btn.textContent = '⏳ AI đang soạn...';
+      statusEl.style.color = '#4338ca'; statusEl.textContent = 'Đang kết nối Gemini AI...';
+      try {
+        const items = await callGeminiAPI(`Tạo đúng ${count} từ vựng tiếng Anh về chủ đề "${topic}" trình độ "${level}". Trả về JSON Array gồm: "en", "ipa", "vi", "example" (1 câu ví dụ tiếng Anh ngắn).`);
+        document.getElementById('newDeckWords').value = items.filter(x => x.en && x.vi).map(x => `${x.en.trim()} | ${(x.ipa||'').trim()} | ${x.vi.trim()} | ${(x.example||'').trim()}`).join('\n');
+        if (!document.getElementById('newDeckTitle').value.trim()) document.getElementById('newDeckTitle').value = topic;
+        statusEl.style.color = '#10b981'; statusEl.textContent = `✅ Đã tạo ${items.length} từ (${state.workingModel})! Bấm "💾 Lưu bộ từ" bên dưới để bắt đầu học.`;
+      } catch (e) { statusEl.style.color = '#ef4444'; statusEl.textContent = '❌ ' + e.message; }
+      finally { btn.disabled = false; btn.textContent = '✨ Nhờ AI soạn bộ từ theo chủ đề'; }
+    }
+
+    async function enrichCustomWordsToDeck() {
+      const raw = document.getElementById('aiCustomWordsInput').value.trim();
+      const statusEl = document.getElementById('aiModalStatus');
+      const btn = document.getElementById('btnEnrichCustomDeck');
+      if (!raw) { statusEl.style.color = '#ef4444'; statusEl.textContent = 'Vui lòng nhập ít nhất 1 từ tiếng Anh!'; return; }
+
+      btn.disabled = true; btn.textContent = '⏳ AI đang dịch & tạo IPA...';
+      statusEl.style.color = '#4338ca'; statusEl.textContent = 'AI đang xử lý danh sách từ của bạn...';
+      try {
+        const items = await callGeminiAPI(`Với danh sách từ/cụm từ tiếng Anh sau: "${raw}". Trả về JSON Array cho từng từ gồm: "en", "ipa", "vi" (nghĩa tiếng Việt ngắn gọn), "example" (1 câu ví dụ tiếng Anh).`);
+        document.getElementById('newDeckWords').value = items.filter(x => x.en).map(x => `${x.en.trim()} | ${(x.ipa||'').trim()} | ${(x.vi||'').trim()} | ${(x.example||'').trim()}`).join('\n');
+        if (!document.getElementById('newDeckTitle').value.trim()) document.getElementById('newDeckTitle').value = 'Bộ từ tự chọn (' + items.length + ' từ)';
+        statusEl.style.color = '#10b981'; statusEl.textContent = `✅ Đã hoàn tất ${items.length} từ! Bấm "💾 Lưu bộ từ" bên dưới để học ngay.`;
+      } catch (e) { statusEl.style.color = '#ef4444'; statusEl.textContent = '❌ ' + e.message; }
+      finally { btn.disabled = false; btn.textContent = '✨ AI tạo phiên âm & nghĩa cho các từ trên'; }
+    }
+
+    function openAiMyWordsModal() {
+      document.getElementById('aiMyWordsStatus').textContent = '';
+      syncInlineKeyBoxes();
+      document.getElementById('aiMyWordsModal').classList.add('open');
+    }
+    function closeAiMyWordsModal() { document.getElementById('aiMyWordsModal').classList.remove('open'); }
+    async function addMyWordsWithAI() {
+      const deck = getActiveDeck(); if (!deck) return;
+      const raw = document.getElementById('aiMyWordsInput').value.trim();
+      const statusEl = document.getElementById('aiMyWordsStatus');
+      const btn = document.getElementById('btnAiMyWords');
+      if (!raw) { statusEl.style.color = '#ef4444'; statusEl.textContent = 'Vui lòng nhập từ tiếng Anh!'; return; }
+
+      btn.disabled = true; btn.textContent = '⏳ AI đang dịch...';
+      statusEl.style.color = '#4338ca'; statusEl.textContent = 'Đang tạo phiên âm & nghĩa tiếng Việt...';
+      try {
+        const items = await callGeminiAPI(`Với các từ/cụm từ tiếng Anh sau: "${raw}". Trả về JSON Array gồm: "en", "ipa", "vi", "example" (1 câu ví dụ tiếng Anh).`);
+        let added = 0;
+        items.forEach((x, i) => {
+          if (x.en) {
+            deck.words.push({
+              id: 'myai_' + Date.now() + '_' + i,
+              en: x.en.trim(), ipa: (x.ipa || '').trim(), vi: (x.vi || '').trim(),
+              userSentence: (x.example || '').trim(), writes: 0, interval: 0, ease: 2.5, nextReview: 0
+            });
+            added++;
+          }
+        });
+        saveState(); renderAll(); closeAiMyWordsModal(); document.getElementById('aiMyWordsInput').value = '';
+        launchConfetti(); alert(`🎉 Đã thêm ${added} từ mới vào bộ "${deck.name}"!`);
+      } catch (e) { statusEl.style.color = '#ef4444'; statusEl.textContent = '❌ ' + e.message; }
+      finally { btn.disabled = false; btn.textContent = '✨ AI dịch & Thêm vào bộ'; }
+    }
+
+    async function fillMissingMeaningsWithAI() {
+      const deck = getActiveDeck(); if (!deck) return;
+      const missing = deck.words.filter(w => !w.vi || w.vi.trim() === '' || w.vi === 'Chưa có nghĩa');
+      if (!missing.length) return alert('Tất cả từ trong bộ này đã có nghĩa đầy đủ!');
+
+      const btn = document.getElementById('btnFillMissingAI');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ AI đang điền nghĩa...'; }
+      try {
+        const wordListStr = missing.map(w => w.en).join(', ');
+        const items = await callGeminiAPI(`Hãy cung cấp phiên âm IPA, nghĩa tiếng Việt và 1 câu ví dụ ngắn cho các từ tiếng Anh sau: ${wordListStr}. Trả về JSON Array gồm: "en", "ipa", "vi", "example".`);
+        const map = {};
+        items.forEach(x => { if (x.en) map[x.en.trim().toLowerCase()] = x; });
+        let updated = 0;
+        missing.forEach(w => {
+          const found = map[w.en.trim().toLowerCase()];
+          if (found) {
+            if (!w.ipa && found.ipa) w.ipa = found.ipa.trim();
+            if (found.vi) w.vi = found.vi.trim();
+            if (!w.userSentence && found.example) w.userSentence = found.example.trim();
+            updated++;
+          }
+        });
+        saveState(); renderAll(); launchConfetti();
+        alert(`✅ AI đã cập nhật nghĩa & phiên âm cho ${updated} từ!`);
+      } catch (e) {
+        alert('❌ ' + e.message);
+      } finally {
+        if (btn) { btn.disabled = false; }
+      }
+    }
+
+    async function aiFillSingleWord() {
+      const en = document.getElementById('addWordEn').value.trim();
+      const statusEl = document.getElementById('wordModalStatus');
+      const btn = document.getElementById('btnAiSingleWord');
+      if (!en) { statusEl.style.color = '#ef4444'; statusEl.textContent = 'Nhập từ tiếng Anh trước khi bấm AI điền!'; return; }
+
+      btn.disabled = true; btn.textContent = '⏳ Đang tra...';
+      statusEl.style.color = '#4338ca'; statusEl.textContent = 'Đang hỏi Gemini AI...';
+      try {
+        const res = await callGeminiAPI(`Cho từ/cụm từ tiếng Anh "${en}". Trả về JSON Array chứa 1 object gồm: "ipa", "vi" (nghĩa tiếng Việt ngắn gọn), "example" (1 câu ví dụ tiếng Anh ngắn).`);
+        const item = res[0];
+        if (item) {
+          if (item.ipa) document.getElementById('addWordIpa').value = item.ipa;
+          if (item.vi) document.getElementById('addWordVi').value = item.vi;
+          if (item.example && !document.getElementById('addWordSentence').value.trim()) {
+            document.getElementById('addWordSentence').value = item.example;
+          }
+          statusEl.style.color = '#10b981'; statusEl.textContent = '✅ Đã điền tự động!';
+        }
+      } catch (e) { statusEl.style.color = '#ef4444'; statusEl.textContent = '❌ ' + e.message; }
+      finally { btn.disabled = false; btn.textContent = '✨ AI tự điền nghĩa & IPA'; }
+    }
+
+    // ==================== CORE VOCAB & UI ====================
+    function getActiveDeck() { return state.decks.find(d => d.id === state.activeDeckId) || state.decks[0]; }
+    function getCurrentWordList() { return state.activeView === 'srs' ? state.srsQueue : (getActiveDeck()?.words || []); }
+    function getCurrentWord() {
+      const list = getCurrentWordList();
+      if (!list.length) return null;
+      if (state.wordIndex >= list.length) state.wordIndex = 0;
+      return list[state.wordIndex];
+    }
+    function getDueWords() {
+      const now = Date.now(), due = [];
+      state.decks.forEach(d => d.words.forEach(w => { if (!w.nextReview || w.nextReview <= now) due.push(w); }));
+      return due;
+    }
+    function updateSRSBadge() { document.getElementById('srsDueBadge').textContent = getDueWords().length; }
+
+    function speakWord(text) {
+      if (!('speechSynthesis' in window) || !text) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'en-US'; utter.rate = 0.9;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+    function closeSidebarMobile() { document.getElementById('sidebar').classList.remove('open'); }
+
+    function renderSidebar() {
+      const listEl = document.getElementById('deckList');
+      listEl.innerHTML = '';
+      state.decks.forEach(deck => {
+        const missingCnt = deck.words.filter(w => !w.vi || !w.vi.trim() || w.vi === 'Chưa có nghĩa').length;
+        const div = document.createElement('div');
+        div.className = 'deck-item' + (state.activeView === 'study' && deck.id === state.activeDeckId ? ' active' : '');
+        div.onclick = () => {
+          state.activeDeckId = deck.id; state.activeView = 'study'; state.wordIndex = 0;
+          resetCardFlags(); saveState(); renderAll(); closeSidebarMobile();
+        };
+        div.innerHTML = `
+          <div>
+            <div>${escapeHtml(deck.name)}</div>
+            <div class="deck-meta">${deck.words.length} từ ${missingCnt ? `• <span style="color:#d97706;">${missingCnt} thiếu nghĩa</span>` : ''}</div>
+          </div>
+          <span class="badge soft">${deck.words.length}</span>`;
+        listEl.appendChild(div);
+      });
+      document.getElementById('navOverview').classList.toggle('active', state.activeView === 'overview');
+      document.getElementById('navStudy').classList.toggle('active', state.activeView === 'study');
+      document.getElementById('navSRS').classList.toggle('active', state.activeView === 'srs');
+      updateSRSBadge();
+    }
+
+    function switchView(view) { state.activeView = view; resetCardFlags(); renderAll(); closeSidebarMobile(); }
+    function startSRSReview() { state.srsQueue = getDueWords(); state.activeView = 'srs'; state.wordIndex = 0; resetCardFlags(); renderAll(); closeSidebarMobile(); }
+    function setMode(mode) {
+      state.activeMode = mode;
+      if (state.activeView === 'overview') state.activeView = 'study';
+      resetCardFlags();
+      document.querySelectorAll('.mode-tab').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+      renderWorkspace();
+    }
+    function resetCardFlags() {
+      state.draw.showHint = false; state.draw.showAnswer = false;
+      state.lastSpokenTranscript = ''; state.lastAiSentenceFeedback = ''; undoStack = [];
+    }
+    function nextWord(step = 1) {
+      const list = getCurrentWordList(); if (!list.length) return;
+      state.wordIndex = (state.wordIndex + step + list.length) % list.length;
+      resetCardFlags(); renderWorkspace();
+    }
+
+    function rateSRS(quality) {
+      const word = getCurrentWord(); if (!word) return;
+      const now = Date.now(), dayMs = 86400000;
+      if (quality === 'again') { word.interval = 0; word.nextReview = now + 300000; }
+      else if (quality === 'hard') { word.interval = Math.max(1, Math.round((word.interval || 1) * 1.2)); word.nextReview = now + word.interval * dayMs; }
+      else if (quality === 'good') { word.interval = word.interval === 0 ? 1 : Math.round(word.interval * word.ease); word.nextReview = now + word.interval * dayMs; launchConfetti(); }
+      else if (quality === 'easy') { word.interval = word.interval === 0 ? 4 : Math.round(word.interval * word.ease * 1.3); word.ease = Math.min(3.0, (word.ease || 2.5) + 0.15); word.nextReview = now + word.interval * dayMs; launchConfetti(); }
+      saveState();
+      if (state.activeView === 'srs') { state.srsQueue = getDueWords(); state.wordIndex = 0; resetCardFlags(); renderWorkspace(); }
+      else nextWord(1);
+    }
+
+    function formatSRSStatus(word) {
+      if (!word.nextReview || word.nextReview <= Date.now()) return 'Cần ôn hôm nay';
+      const days = Math.ceil((word.nextReview - Date.now()) / 86400000);
+      return days <= 1 ? 'Đang nhớ: Ngày mai' : `Đang nhớ: ${days} ngày nữa`;
+    }
+
+    function renderAll() {
+      renderSidebar();
+      document.querySelectorAll('.mode-tab').forEach(b => b.classList.toggle('active', b.dataset.mode === state.activeMode && state.activeView !== 'overview'));
+      renderWorkspace();
+    }
+
+    function renderWorkspace() {
+      const ws = document.getElementById('workspace');
+      if (state.activeView === 'overview') { renderOverview(ws); return; }
+      const list = getCurrentWordList();
+      if (!list.length) {
+        ws.innerHTML = `
+          <div style="text-align:center; padding: 50px 20px;">
+            <div style="font-size:46px;">🎉</div>
+            <h3>${state.activeView === 'srs' ? 'Tuyệt vời! Bạn đã ôn hết từ đến hạn hôm nay.' : 'Bộ từ này chưa có từ vựng nào.'}</h3>
+            <button type="button" class="btn-action primary" onclick="${state.activeView === 'srs' ? "switchView('study')" : "openWordModal()"}">
+              ${state.activeView === 'srs' ? 'Quay lại thư viện từ' : '+ Thêm từ mới ngay'}
+            </button>
+          </div>`;
+        return;
+      }
+      if (state.activeMode === 'handwriting') renderHandwriting(ws, list);
+      else if (state.activeMode === 'flashcard') renderFlashcard(ws, list);
+      else if (state.activeMode === 'quiz') renderQuiz(ws, list);
+      else if (state.activeMode === 'dictation') renderDictation(ws, list);
+      else if (state.activeMode === 'extra') renderExtraPractice(ws, list);
+      else if (state.activeMode === 'wordlist') renderWordList(ws, list);
+    }
+
+    function renderOverview(ws) {
+      let totalWords = 0, mastered = 0, withSentence = 0;
+      state.decks.forEach(d => d.words.forEach(w => {
+        totalWords++;
+        if (w.interval >= 3) mastered++;
+        if (w.userSentence && w.userSentence.trim()) withSentence++;
+      }));
+      ws.innerHTML = `
+        <h2 style="margin:0;">📊 Tiến độ của ${escapeHtml(currentUser.displayName)}</h2>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-num">${totalWords}</div><div class="stat-label">Tổng số từ vựng</div></div>
+          <div class="stat-card"><div class="stat-num" style="color:#10b981;">${mastered}</div><div class="stat-label">Từ nhớ sâu (≥3 ngày)</div></div>
+          <div class="stat-card"><div class="stat-num" style="color:#f59e0b;">${getDueWords().length}</div><div class="stat-label">Từ cần ôn hôm nay</div></div>
+          <div class="stat-card"><div class="stat-num" style="color:#8b5cf6;">${withSentence}</div><div class="stat-label">Từ đã tự đặt câu</div></div>
+        </div>
+        <div class="prompt-box" style="text-align:left;">
+          <h3 style="margin-top:0;">🌟 Khám phá chế độ Extra Practice</h3>
+          <p style="color:var(--text-muted); line-height:1.6;">
+            Chuyển sang tab <b>🌟 Extra Practice</b> để tự đặt câu với từ vựng, nhờ AI chấm ngữ pháp và bấm micro luyện nói trực tiếp!
+          </p>
+          <button type="button" class="btn-action primary" onclick="setMode('extra')">🌟 Vào Extra Practice ngay</button>
+        </div>`;
+    }
+
+    function renderHandwriting(ws, list) {
+      const word = getCurrentWord();
+      const meaningText = (word.vi && word.vi.trim()) ? word.vi : '⚠️ Từ này chưa có nghĩa (vào Danh sách từ để sửa hoặc nhờ AI điền)';
+      const palmLabel = state.draw.palmMode === 'auto'
+        ? (state.draw.detectedPen ? 'Chống tì tay: Đã khóa Apple Pencil' : 'Chống tì tay: Tự động')
+        : state.draw.palmMode === 'penOnly' ? 'Chống tì tay: Chỉ bút' : 'Chống tì tay: Tắt (Tay/Chuột)';
+
+      ws.innerHTML = `
+        <div class="status-row">
+          <div class="pill-group">
+            <span class="pill purple">Từ ${state.wordIndex + 1} / ${list.length}</span>
+            <span class="pill yellow">✍️ Lần viết: ${word.writes || 0}</span>
+            <span class="pill green">${formatSRSStatus(word)}</span>
+          </div>
+          <div class="pill-group">
+            <button type="button" class="btn-pill speak" onclick="speakWord('${escapeAttr(word.en)}')">🔊 Nghe phát âm</button>
+            <button type="button" class="btn-pill" onclick="toggleHint()">💡 Gợi ý phiên âm</button>
+            <button type="button" class="btn-pill" onclick="nextWord(-1)">◀</button>
+            <button type="button" class="btn-pill" onclick="nextWord(1)">▶</button>
+          </div>
+        </div>
+
+        <div class="prompt-box">
+          <div class="prompt-label">Viết từ tiếng Anh cho nghĩa sau:</div>
+          <div class="prompt-meaning">${escapeHtml(meaningText)}</div>
+          <div class="prompt-hint" id="hintText">
+            ${state.draw.showHint ? `${escapeHtml(word.ipa || '')} • Chữ đầu: "${word.en[0]}" (${word.en.length} chữ cái)` : ''}
+          </div>
+          <div class="answer-reveal ${state.draw.showAnswer ? 'show' : ''}" id="answerBox">
+            <span class="answer-word">${escapeHtml(word.en)}</span>
+            <span style="color:var(--text-muted); font-weight:600;">${escapeHtml(word.ipa || '')}</span>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-row">
+            <div class="tool-group">
+              <button type="button" class="tool-btn ${state.draw.tool === 'pen' ? 'active' : ''}" onclick="setTool('pen')">✏️ Bút</button>
+              <button type="button" class="tool-btn ${state.draw.tool === 'eraser' ? 'active' : ''}" onclick="setTool('eraser')">🧽 Tẩy</button>
+              ${['#1e293b', '#ec4899', '#2563eb', '#16a34a', '#7c3aed'].map(c => `
+                <button type="button" class="color-dot ${state.draw.color === c && state.draw.tool === 'pen' ? 'active' : ''}" style="background:${c};" onclick="setPenColor('${c}')"></button>
+              `).join('')}
+              <div class="stroke-control"><span>Nét:</span><input type="range" min="2" max="14" value="${state.draw.size}" oninput="setPenSize(this.value)" /></div>
+            </div>
+            <div class="tool-group">
+              <button type="button" class="tool-btn" onclick="undoCanvas()">↩️ Hoàn tác</button>
+              <button type="button" class="tool-btn" onclick="clearCanvas()">🗑️ Xóa</button>
+            </div>
+          </div>
+          <div class="toolbar-row">
+            <div class="tool-group">
+              <button type="button" class="tool-btn ${state.draw.palmMode !== 'all' ? 'toggle-on' : ''}" onclick="cyclePalmMode()">✋ ${palmLabel}</button>
+              <button type="button" class="tool-btn ${state.draw.showTrace ? 'toggle-on' : ''}" onclick="toggleTrace()">👁️ Hiện chữ mẫu mờ</button>
+              <button type="button" class="tool-btn ${state.draw.showLines ? 'toggle-on' : ''}" onclick="toggleLines()">📏 Kẻ ngang</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="canvas-wrapper ${state.draw.showLines ? 'lined' : ''}" id="canvasWrapper">
+          <div class="canvas-badge">✍️ Tì tay thoải mái • Tự động ưu tiên Apple Pencil</div>
+          <div class="trace-overlay" id="traceOverlay" style="display:${state.draw.showTrace ? 'flex' : 'none'};">${escapeHtml(word.en)}</div>
+          <canvas id="drawCanvas"></canvas>
+        </div>
+
+        <div class="bottom-actions">
+          <div class="tool-group">
+            <button type="button" class="btn-action" onclick="rewriteIncrement()">🔄 Viết lại (+1)</button>
+            <button type="button" class="btn-action yellow" onclick="launchConfetti()">✨ Thử hiệu ứng</button>
+          </div>
+          <div class="tool-group">
+            <button type="button" class="btn-action dark" onclick="toggleAnswer()">${state.draw.showAnswer ? '🙈 Ẩn đáp án' : '👀 Xem đáp án'}</button>
+            <button type="button" class="btn-action primary" onclick="nextWord(1)">Từ tiếp theo ➜</button>
+          </div>
+        </div>
+
+        <div class="srs-bar">
+          <span style="font-size:12.5px; font-weight:700; color:var(--text-muted);">Đánh giá độ nhớ (SRS):</span>
+          <button type="button" class="srs-btn srs-again" onclick="rateSRS('again')">Quên (5p)</button>
+          <button type="button" class="srs-btn srs-hard" onclick="rateSRS('hard')">Khó (1 ngày)</button>
+          <button type="button" class="srs-btn srs-good" onclick="rateSRS('good')">Nhớ tốt</button>
+          <button type="button" class="srs-btn srs-easy" onclick="rateSRS('easy')">Quá dễ</button>
+        </div>`;
+      initDrawingCanvas();
+    }
+
+    function renderFlashcard(ws, list) {
+      const word = getCurrentWord();
+      ws.innerHTML = `
+        <div class="status-row">
+          <div class="pill-group"><span class="pill purple">Thẻ ${state.wordIndex + 1} / ${list.length}</span><span class="pill green">${formatSRSStatus(word)}</span></div>
+          <div class="pill-group">
+            <button type="button" class="btn-pill speak" onclick="speakWord('${escapeAttr(word.en)}')">🔊 Phát âm</button>
+            <button type="button" class="btn-pill" onclick="nextWord(-1)">◀ Trước</button>
+            <button type="button" class="btn-pill" onclick="nextWord(1)">Sau ▶</button>
+          </div>
+        </div>
+        <div class="flashcard-scene" onclick="this.querySelector('.flashcard').classList.toggle('flipped')">
+          <div class="flashcard">
+            <div class="flashcard-face">
+              <div style="font-size:12px; color:var(--text-muted); font-weight:700; margin-bottom:10px;">CHẠM ĐỂ LẬT THẺ</div>
+              <div style="font-size:38px; font-weight:800; color:var(--primary);">${escapeHtml(word.en)}</div>
+              <div style="font-size:18px; color:var(--accent); margin-top:8px;">${escapeHtml(word.ipa || '')}</div>
+            </div>
+            <div class="flashcard-face flashcard-back">
+              <div style="font-size:12px; color:var(--text-muted); font-weight:700; margin-bottom:10px;">NGHĨA TIẾNG VIỆT</div>
+              <div style="font-size:26px; font-weight:800; color:#0f172a;">${escapeHtml(word.vi || 'Chưa có nghĩa')}</div>
+              ${word.userSentence ? `<div style="margin-top:14px; font-size:14px; color:#475569; font-style:italic;">"${escapeHtml(word.userSentence)}"</div>` : ''}
+            </div>
+          </div>
+        </div>
+        <div class="srs-bar">
+          <button type="button" class="srs-btn srs-again" onclick="rateSRS('again')">Quên (5p)</button>
+          <button type="button" class="srs-btn srs-hard" onclick="rateSRS('hard')">Khó</button>
+          <button type="button" class="srs-btn srs-good" onclick="rateSRS('good')">Nhớ tốt</button>
+          <button type="button" class="srs-btn srs-easy" onclick="rateSRS('easy')">Quá dễ</button>
+        </div>`;
+    }
+
+    function renderQuiz(ws, list) {
+      const word = getCurrentWord();
+      const allWords = state.decks.flatMap(d => d.words);
+      let distractors = allWords.filter(w => w.en !== word.en).sort(() => Math.random() - 0.5).slice(0, 3);
+      const options = [word, ...distractors].sort(() => Math.random() - 0.5);
+      ws.innerHTML = `
+        <div class="status-row"><span class="pill purple">Câu ${state.wordIndex + 1} / ${list.length}</span><button type="button" class="btn-pill speak" onclick="speakWord('${escapeAttr(word.en)}')">🔊 Nghe phát âm</button></div>
+        <div class="prompt-box"><div class="prompt-label">Chọn từ tiếng Anh đúng với nghĩa sau:</div><div class="prompt-meaning">${escapeHtml(word.vi || word.en)}</div></div>
+        <div class="quiz-options" id="quizOptions">
+          ${options.map(opt => `<button type="button" class="quiz-opt" onclick="checkQuiz(this, '${escapeAttr(opt.en)}', '${escapeAttr(word.en)}')">${escapeHtml(opt.en)}</button>`).join('')}
+        </div>
+        <div style="text-align:right; margin-top:10px;"><button type="button" class="btn-action primary" onclick="nextWord(1)">Câu tiếp theo ➜</button></div>`;
+    }
+
+    function checkQuiz(btn, chosen, correct) {
+      const buttons = document.querySelectorAll('#quizOptions .quiz-opt');
+      buttons.forEach(b => b.disabled = true);
+      if (chosen === correct) { btn.classList.add('correct'); speakWord(correct); launchConfetti(); }
+      else { btn.classList.add('wrong'); buttons.forEach(b => { if (b.textContent.trim() === correct) b.classList.add('correct'); }); }
+    }
+
+    function renderDictation(ws, list) {
+      const word = getCurrentWord();
+      ws.innerHTML = `
+        <div class="status-row"><span class="pill purple">Từ ${state.wordIndex + 1} / ${list.length}</span><button type="button" class="btn-pill speak" onclick="speakWord('${escapeAttr(word.en)}')">🔊 Nghe lại từ</button></div>
+        <div class="prompt-box">
+          <div class="prompt-label">Nghe phát âm & xem nghĩa rồi gõ lại chính tả:</div>
+          <div class="prompt-meaning">${escapeHtml(word.vi || 'Nghe và gõ lại từ')}</div>
+          <input type="text" id="dictInput" class="dictation-input" placeholder="Gõ từ tiếng Anh..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+          <div id="dictFeedback" style="min-height:24px; font-weight:700; margin-top:8px;"></div>
+        </div>
+        <div style="display:flex; justify-content:center; gap:10px;">
+          <button type="button" class="btn-action dark" onclick="checkDictation('${escapeAttr(word.en)}')">✅ Kiểm tra chính tả</button>
+          <button type="button" class="btn-action primary" onclick="nextWord(1)">Từ tiếp theo ➜</button>
+        </div>`;
+      setTimeout(() => {
+        const inp = document.getElementById('dictInput');
+        if (inp) { inp.focus(); inp.addEventListener('keydown', e => { if (e.key === 'Enter') checkDictation(word.en); }); }
+        speakWord(word.en);
+      }, 150);
+    }
+
+    function checkDictation(correct) {
+      const inp = document.getElementById('dictInput'), fb = document.getElementById('dictFeedback');
+      if (inp.value.trim().toLowerCase() === correct.toLowerCase()) { fb.style.color = '#10b981'; fb.textContent = `🎉 Chính xác tuyệt đối! (${correct})`; launchConfetti(); }
+      else { fb.style.color = '#ef4444'; fb.textContent = `❌ Chưa đúng. Đáp án là: "${correct}"`; }
+    }
+
+    // ==================== EXTRA PRACTICE ====================
+    function renderExtraPractice(ws, list) {
+      const word = getCurrentWord();
+      const targetText = state.speakingTarget === 'word'
+        ? word.en
+        : (word.userSentence && word.userSentence.trim() ? word.userSentence.trim() : `I want to learn the word ${word.en}.`);
+
+      ws.innerHTML = `
+        <div class="status-row">
+          <div class="sub-tabs">
+            <button type="button" class="sub-tab ${state.extraSubMode === 'sentence' ? 'active' : ''}" onclick="switchExtraSubMode('sentence')">✍️ Tự đặt câu</button>
+            <button type="button" class="sub-tab ${state.extraSubMode === 'speaking' ? 'active' : ''}" onclick="switchExtraSubMode('speaking')">🎙️ Luyện nói (Speaking)</button>
+          </div>
+          <div class="pill-group">
+            <span class="pill purple">Từ ${state.wordIndex + 1} / ${list.length}</span>
+            <button type="button" class="btn-pill" onclick="nextWord(-1)">◀ Trước</button>
+            <button type="button" class="btn-pill" onclick="nextWord(1)">Sau ▶</button>
+          </div>
+        </div>
+
+        <div class="prompt-box" style="padding:14px 18px;">
+          <div style="display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap;">
+            <span style="font-size:26px; font-weight:800; color:var(--primary);">${escapeHtml(word.en)}</span>
+            <span style="font-size:15px; color:var(--accent); font-weight:600;">${escapeHtml(word.ipa || '')}</span>
+            <button type="button" class="btn-pill speak" onclick="speakWord('${escapeAttr(word.en)}')">🔊 Nghe từ</button>
+          </div>
+          <div style="margin-top:6px; font-size:15px; font-weight:700; color:#334155;">${escapeHtml(word.vi || 'Chưa có nghĩa')}</div>
+        </div>
+
+        ${state.extraSubMode === 'sentence' ? `
+          <div class="practice-card">
+            <label style="font-size:13.5px; font-weight:800;">✍️ Viết câu tiếng Anh của riêng bạn có chứa từ "${escapeHtml(word.en)}":</label>
+            <textarea id="userSentenceInput" class="form-textarea" style="min-height:90px;" placeholder="VD: Write your own sentence using '${escapeAttr(word.en)}'...">${escapeHtml(word.userSentence || '')}</textarea>
+            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+              <div class="tool-group">
+                <button type="button" class="btn-action green" onclick="saveUserSentence()">💾 Lưu câu của tôi</button>
+                <button type="button" class="btn-action" onclick="speakCurrentInputSentence()">🔊 Nghe thử câu này</button>
+              </div>
+              <div class="tool-group">
+                <button type="button" class="btn-action ai" id="btnCheckSentenceAI" onclick="checkSentenceWithAI()">🤖 AI chấm & sửa câu</button>
+                <button type="button" class="btn-action primary" onclick="goPracticeSpeakingSentence()">🎙️ Chuyển sang đọc câu này ➜</button>
+              </div>
+            </div>
+            <div class="ai-feedback-box ${state.lastAiSentenceFeedback ? 'show' : ''}" id="aiSentenceFeedback">
+              ${state.lastAiSentenceFeedback}
+            </div>
+          </div>
+        ` : `
+          <div class="practice-card" style="text-align:center;">
+            <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="tool-btn ${state.speakingTarget === 'word' ? 'active' : ''}" onclick="setSpeakingTarget('word')">Đọc từ đơn (${escapeHtml(word.en)})</button>
+              <button type="button" class="tool-btn ${state.speakingTarget === 'sentence' ? 'active' : ''}" onclick="setSpeakingTarget('sentence')">Đọc câu tự đặt</button>
+            </div>
+            <div style="background:#f8fafc; border:1px solid var(--border); border-radius:16px; padding:16px; margin-top:4px;">
+              <div style="font-size:11px; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin-bottom:6px;">
+                ${state.speakingTarget === 'word' ? 'HÃY ĐỌC TO TỪ SAU:' : (word.userSentence ? 'HÃY ĐỌC TO CÂU BẠN ĐÃ ĐẶT:' : 'CÂU MẪU (BẠN CHƯA ĐẶT CÂU RIÊNG):')}
+              </div>
+              <div style="font-size:21px; font-weight:800; color:#0f172a; line-height:1.4;">${escapeHtml(targetText)}</div>
+              <div style="margin-top:10px;"><button type="button" class="btn-pill speak" onclick="speakWord('${escapeAttr(targetText)}')">🔊 Nghe mẫu chuẩn</button></div>
+            </div>
+            <button type="button" class="mic-btn ${isRecording ? 'recording' : ''}" id="micBtn" onclick="toggleSpeechRecognition('${escapeAttr(targetText)}')">${isRecording ? '⏹️' : '🎙️'}</button>
+            <div id="speechStatus" style="font-size:13px; font-weight:700; color:var(--text-muted);">
+              ${isRecording ? '🔴 Đang nghe... Hãy đọc to bằng tiếng Anh!' : 'Chạm vào Micro để bắt đầu luyện nói'}
+            </div>
+            <div id="speechResultBox" style="margin-top:6px;">${renderSpeechComparison(targetText, state.lastSpokenTranscript)}</div>
+          </div>
+        `}`;
+    }
+
+    function switchExtraSubMode(sub) { stopSpeechIfActive(); state.extraSubMode = sub; renderWorkspace(); }
+    function setSpeakingTarget(t) { stopSpeechIfActive(); state.speakingTarget = t; state.lastSpokenTranscript = ''; renderWorkspace(); }
+    function saveUserSentence() {
+      const word = getCurrentWord(); if (!word) return;
+      word.userSentence = document.getElementById('userSentenceInput').value.trim();
+      saveState(); alert('✅ Đã lưu câu của bạn!');
+    }
+    function speakCurrentInputSentence() {
+      const val = document.getElementById('userSentenceInput')?.value.trim();
+      if (!val) return alert('Bạn chưa nhập câu nào!');
+      speakWord(val);
+    }
+    function goPracticeSpeakingSentence() {
+      const word = getCurrentWord(); if (!word) return;
+      const val = document.getElementById('userSentenceInput').value.trim();
+      if (val) { word.userSentence = val; saveState(); }
+      state.extraSubMode = 'speaking'; state.speakingTarget = 'sentence'; state.lastSpokenTranscript = ''; renderWorkspace();
+    }
+    async function checkSentenceWithAI() {
+      const word = getCurrentWord(); if (!word) return;
+      const val = document.getElementById('userSentenceInput').value.trim();
+      if (!val) return alert('Vui lòng viết 1 câu trước khi nhờ AI chấm!');
+      word.userSentence = val; saveState();
+      const btn = document.getElementById('btnCheckSentenceAI'), box = document.getElementById('aiSentenceFeedback');
+      btn.disabled = true; btn.textContent = '⏳ AI đang chấm...';
+      box.classList.add('show'); box.innerHTML = 'Đang phân tích ngữ pháp & cách dùng từ...';
+      try {
+        const reply = await callGeminiAPI(`Người học đặt câu tiếng Anh: "${val}" để luyện tập từ vựng "${word.en}". Nhận xét ngắn gọn bằng tiếng Việt xem đúng ngữ pháp chưa, có tự nhiên không, và gợi ý 1-2 câu sửa lại hay hơn.`, false);
+        state.lastAiSentenceFeedback = escapeHtml(reply).replace(/\n/g, '<br>');
+        box.innerHTML = state.lastAiSentenceFeedback;
+      } catch (e) { box.innerHTML = `<span style="color:#ef4444;">❌ ${escapeHtml(e.message)}</span>`; }
+      finally { btn.disabled = false; btn.textContent = '🤖 AI chấm & sửa câu'; }
+    }
+
+    function stopSpeechIfActive() { if (recognition && isRecording) { try { recognition.stop(); } catch {} } isRecording = false; }
+    function toggleSpeechRecognition(targetText) {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) { alert('Trình duyệt này chưa hỗ trợ nhận diện giọng nói. Hãy dùng Safari hoặc Chrome bản mới nhất và bật Micro!'); return; }
+      if (isRecording) { stopSpeechIfActive(); renderWorkspace(); return; }
+      try {
+        recognition = new SpeechRec();
+        recognition.lang = 'en-US'; recognition.interimResults = false; recognition.maxAlternatives = 1;
+        recognition.onstart = () => {
+          isRecording = true;
+          const btn = document.getElementById('micBtn'), st = document.getElementById('speechStatus');
+          if (btn) { btn.classList.add('recording'); btn.textContent = '⏹️'; }
+          if (st) st.textContent = '🔴 Đang nghe... Hãy đọc to bằng tiếng Anh!';
+        };
+        recognition.onresult = (event) => {
+          state.lastSpokenTranscript = event.results[0][0].transcript; isRecording = false; renderWorkspace();
+          if (calcSpeechScore(targetText, state.lastSpokenTranscript) >= 80) launchConfetti();
+        };
+        recognition.onerror = (event) => {
+          isRecording = false;
+          const btn = document.getElementById('micBtn'), st = document.getElementById('speechStatus');
+          if (btn) { btn.classList.remove('recording'); btn.textContent = '🎙️'; }
+          if (st) st.textContent = '⚠️ Không nghe rõ hoặc chưa cấp quyền Micro (' + event.error + '). Thử lại nhé!';
+        };
+        recognition.onend = () => {
+          isRecording = false;
+          const btn = document.getElementById('micBtn');
+          if (btn) { btn.classList.remove('recording'); btn.textContent = '🎙️'; }
+        };
+        recognition.start();
+      } catch (e) { alert('Không thể mở Micro: ' + e.message); }
+    }
+    function normalizeWords(str) { return str.toLowerCase().replace(/[^a-z0-9'\s]/g, '').split(/\s+/).filter(Boolean); }
+    function calcSpeechScore(target, spoken) {
+      if (!spoken) return 0;
+      const tWords = normalizeWords(target), sSet = new Set(normalizeWords(spoken));
+      if (!tWords.length) return 0;
+      let matched = 0; tWords.forEach(w => { if (sSet.has(w)) matched++; });
+      return Math.round((matched / tWords.length) * 100);
+    }
+    function renderSpeechComparison(target, spoken) {
+      if (!spoken) return '';
+      const tWords = target.split(/\s+/).filter(Boolean), sSet = new Set(normalizeWords(spoken)), score = calcSpeechScore(target, spoken);
+      const chips = tWords.map(w => {
+        const clean = w.toLowerCase().replace(/[^a-z0-9']/g, '');
+        return `<span class="word-chip ${sSet.has(clean) ? 'ok' : 'miss'}">${escapeHtml(w)}</span>`;
+      }).join('');
+      return `
+        <div style="background:#f8fafc; border:1px solid var(--border); border-radius:14px; padding:14px; text-align:left;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="font-weight:800; font-size:14px;">Bạn đã nói: <i>"${escapeHtml(spoken)}"</i></span>
+            <span class="pill ${score >= 80 ? 'green' : 'yellow'}">Khớp: ${score}%</span>
+          </div>
+          <div>${chips}</div>
+        </div>`;
+    }
+
+    // ==================== WORD LIST ====================
+    function renderWordList(ws, list) {
+      const deck = getActiveDeck();
+      const missingCount = list.filter(w => !w.vi || !w.vi.trim() || w.vi === 'Chưa có nghĩa').length;
+      ws.innerHTML = `
+        <div class="status-row">
+          <h3 style="margin:0;">📋 ${escapeHtml(deck ? deck.name : 'Danh sách từ')} (${list.length} từ)</h3>
+          <div class="pill-group">
+            ${missingCount > 0 && state.activeView === 'study' ? `<button type="button" class="btn-action yellow" id="btnFillMissingAI" onclick="fillMissingMeaningsWithAI()">✨ AI điền nghĩa (${missingCount} từ thiếu)</button>` : ''}
+            ${state.activeView === 'study' ? `<button type="button" class="btn-action ai" onclick="openAiMyWordsModal()">✨ Tự thêm từ bằng AI</button>` : ''}
+            <button type="button" class="btn-action primary" onclick="openWordModal()">+ Thêm thủ công</button>
+            ${state.decks.length > 1 && state.activeView === 'study' ? `<button type="button" class="btn-action" style="color:#ef4444;" onclick="deleteCurrentDeck()">🗑️ Xóa bộ</button>` : ''}
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="word-table">
+            <thead><tr><th>Từ vựng</th><th>Phiên âm</th><th>Nghĩa tiếng Việt</th><th>Câu tự đặt</th><th>Thao tác</th></tr></thead>
+            <tbody>
+              ${list.map((w, idx) => {
+                const isMissing = !w.vi || !w.vi.trim() || w.vi === 'Chưa có nghĩa';
+                return `
+                  <tr class="${isMissing ? 'missing-meaning' : ''}">
+                    <td><b>${escapeHtml(w.en)}</b></td>
+                    <td style="color:var(--accent);">${escapeHtml(w.ipa || '—')}</td>
+                    <td>${isMissing ? '<span class="badge warn">⚠️ Chưa có nghĩa</span>' : escapeHtml(w.vi)}</td>
+                    <td style="max-width:220px; font-size:12.5px; color:var(--text-muted);">${w.userSentence ? escapeHtml(w.userSentence) : '—'}</td>
+                    <td style="white-space:nowrap;">
+                      <button type="button" class="btn-pill" onclick="speakWord('${escapeAttr(w.en)}')">🔊</button>
+                      <button type="button" class="btn-pill" onclick="openEditWordModal('${w.id}')">✏️</button>
+                      <button type="button" class="btn-pill" onclick="jumpToExtra(${idx})">🌟</button>
+                      <button type="button" class="btn-pill" style="color:#ef4444;" onclick="deleteWord('${w.id}')">✕</button>
+                    </td>
+                  </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+    function jumpToExtra(idx) { state.wordIndex = idx; setMode('extra'); }
+
+    // ==================== CANVAS ENGINE ====================
+    let canvas, ctx, isDrawing = false, lastX = 0, lastY = 0, undoStack = [];
+    function initDrawingCanvas() {
+      canvas = document.getElementById('drawCanvas');
+      const wrapper = document.getElementById('canvasWrapper');
+      if (!canvas || !wrapper) return;
+      const dpr = window.devicePixelRatio || 1, rect = wrapper.getBoundingClientRect();
+      canvas.width = rect.width * dpr; canvas.height = rect.height * dpr;
+      ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      saveCanvasSnapshot();
+      canvas.addEventListener('pointerdown', onPointerDown);
+      canvas.addEventListener('pointermove', onPointerMove);
+      canvas.addEventListener('pointerup', onPointerUp);
+      canvas.addEventListener('pointercancel', onPointerUp);
+    }
+    function shouldAllowPointer(e) {
+      if (e.pointerType === 'pen') { state.draw.detectedPen = true; return true; }
+      if (state.draw.palmMode === 'penOnly') return false;
+      if (state.draw.palmMode === 'auto' && state.draw.detectedPen && e.pointerType === 'touch') return false;
+      return true;
+    }
+    function onPointerDown(e) {
+      if (!shouldAllowPointer(e)) return;
+      e.preventDefault(); canvas.setPointerCapture(e.pointerId); isDrawing = true;
+      const rect = canvas.getBoundingClientRect();
+      lastX = e.clientX - rect.left; lastY = e.clientY - rect.top;
+      drawSegment(lastX, lastY, lastX + 0.01, lastY + 0.01, e.pressure);
+    }
+    function onPointerMove(e) {
+      if (!isDrawing || !shouldAllowPointer(e)) return;
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect(), x = e.clientX - rect.left, y = e.clientY - rect.top;
+      drawSegment(lastX, lastY, x, y, e.pressure); lastX = x; lastY = y;
+    }
+    function onPointerUp() { if (!isDrawing) return; isDrawing = false; saveCanvasSnapshot(); }
+    function drawSegment(x1, y1, x2, y2, pressure) {
+      ctx.save();
+      if (state.draw.tool === 'eraser') { ctx.globalCompositeOperation = 'destination-out'; ctx.lineWidth = state.draw.size * 4; }
+      else { ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = state.draw.color; ctx.lineWidth = state.draw.size * (pressure && pressure > 0 ? (0.65 + pressure * 0.7) : 1); }
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.restore();
+    }
+    function saveCanvasSnapshot() { if (!canvas) return; if (undoStack.length > 25) undoStack.shift(); undoStack.push(canvas.toDataURL()); }
+    function undoCanvas() {
+      if (undoStack.length <= 1) { clearCanvas(); return; }
+      undoStack.pop();
+      const img = new Image();
+      img.onload = () => { ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,canvas.width,canvas.height); ctx.drawImage(img,0,0); ctx.restore(); };
+      img.src = undoStack[undoStack.length - 1];
+    }
+    function clearCanvas() { if (!ctx || !canvas) return; ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,canvas.width,canvas.height); ctx.restore(); saveCanvasSnapshot(); }
+    function setTool(t) { state.draw.tool = t; renderWorkspacePreserveCanvas(); }
+    function setPenColor(c) { state.draw.color = c; state.draw.tool = 'pen'; renderWorkspacePreserveCanvas(); }
+    function setPenSize(s) { state.draw.size = Number(s); }
+    function toggleTrace() { state.draw.showTrace = !state.draw.showTrace; renderWorkspacePreserveCanvas(); }
+    function toggleLines() { state.draw.showLines = !state.draw.showLines; renderWorkspacePreserveCanvas(); }
+    function cyclePalmMode() {
+      const order = ['auto', 'penOnly', 'all'];
+      state.draw.palmMode = order[(order.indexOf(state.draw.palmMode) + 1) % order.length];
+      if (state.draw.palmMode === 'all') state.draw.detectedPen = false;
+      renderWorkspacePreserveCanvas();
+    }
+    function renderWorkspacePreserveCanvas() {
+      const snapshot = canvas ? canvas.toDataURL() : null;
+      renderWorkspace();
+      if (snapshot && canvas) {
+        const img = new Image();
+        img.onload = () => { ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.drawImage(img,0,0); ctx.restore(); };
+        img.src = snapshot;
+      }
+    }
+    function toggleHint() {
+      state.draw.showHint = !state.draw.showHint;
+      const word = getCurrentWord(), el = document.getElementById('hintText');
+      if (el && word) el.textContent = state.draw.showHint ? `${word.ipa || ''} • Chữ đầu: "${word.en[0]}" (${word.en.length} chữ cái)` : '';
+    }
+    function toggleAnswer() {
+      state.draw.showAnswer = !state.draw.showAnswer;
+      const box = document.getElementById('answerBox');
+      if (box) box.classList.toggle('show', state.draw.showAnswer);
+      const word = getCurrentWord();
+      if (state.draw.showAnswer && word) speakWord(word.en);
+    }
+    function rewriteIncrement() {
+      const word = getCurrentWord(); if (!word) return;
+      word.writes = (word.writes || 0) + 1; saveState(); clearCanvas(); renderWorkspace();
+    }
+
+    // ==================== CRUD MODALS ====================
+    function openDeckModal() {
+      document.getElementById('aiModalStatus').textContent = '';
+      syncInlineKeyBoxes();
+      document.getElementById('deckModal').classList.add('open');
+    }
+    function closeDeckModal() { document.getElementById('deckModal').classList.remove('open'); }
+
+    function openWordModal() {
+      document.getElementById('wordModalTitle').textContent = '📝 Thêm từ mới';
+      document.getElementById('editWordId').value = '';
+      document.getElementById('addWordEn').value = ''; document.getElementById('addWordIpa').value = '';
+      document.getElementById('addWordVi').value = ''; document.getElementById('addWordSentence').value = '';
+      document.getElementById('wordModalStatus').textContent = '';
+      document.getElementById('wordModal').classList.add('open');
+    }
+    function openEditWordModal(wordId) {
+      const deck = getActiveDeck(); if (!deck) return;
+      const w = deck.words.find(item => item.id === wordId); if (!w) return;
+      document.getElementById('wordModalTitle').textContent = '✏️ Chỉnh sửa từ vựng';
+      document.getElementById('editWordId').value = w.id;
+      document.getElementById('addWordEn').value = w.en || '';
+      document.getElementById('addWordIpa').value = w.ipa || '';
+      document.getElementById('addWordVi').value = (w.vi === 'Chưa có nghĩa' ? '' : w.vi) || '';
+      document.getElementById('addWordSentence').value = w.userSentence || '';
+      document.getElementById('wordModalStatus').textContent = '';
+      document.getElementById('wordModal').classList.add('open');
+    }
+    function closeWordModal() { document.getElementById('wordModal').classList.remove('open'); }
+
+    function saveNewDeck() {
+      const title = document.getElementById('newDeckTitle').value.trim();
+      const rawWords = document.getElementById('newDeckWords').value.trim();
+      if (!title) return alert('Vui lòng nhập tên bộ từ!');
+      const words = rawWords.split('\n').map((line, i) => {
+        const parts = line.split('|').map(s => s.trim());
+        if (!parts[0]) return null;
+        return {
+          id: 'cw_' + Date.now() + '_' + i, en: parts[0],
+          ipa: parts.length >= 3 ? parts[1] : '',
+          vi: parts.length >= 3 ? parts[2] : (parts[1] || ''),
+          userSentence: parts.length >= 4 ? parts[3] : '',
+          writes: 0, interval: 0, ease: 2.5, nextReview: 0
+        };
+      }).filter(Boolean);
+      const newDeck = { id: 'deck_' + Date.now(), name: title, words };
+      state.decks.push(newDeck); state.activeDeckId = newDeck.id; state.activeView = 'study'; state.wordIndex = 0;
+      saveState(); closeDeckModal();
+      document.getElementById('aiTopicInput').value = ''; document.getElementById('aiCustomWordsInput').value = '';
+      document.getElementById('newDeckTitle').value = ''; document.getElementById('newDeckWords').value = '';
+      renderAll();
+    }
+
+    function saveWordModal() {
+      const editId = document.getElementById('editWordId').value;
+      const en = document.getElementById('addWordEn').value.trim(), ipa = document.getElementById('addWordIpa').value.trim();
+      const vi = document.getElementById('addWordVi').value.trim(), userSentence = document.getElementById('addWordSentence').value.trim();
+      if (!en) return alert('Vui lòng nhập từ tiếng Anh!');
+      const deck = getActiveDeck(); if (!deck) return;
+      if (editId) {
+        const w = deck.words.find(item => item.id === editId);
+        if (w) { w.en = en; w.ipa = ipa; w.vi = vi; w.userSentence = userSentence; }
+      } else {
+        deck.words.push({ id: 'w_' + Date.now(), en, ipa, vi, userSentence, writes: 0, interval: 0, ease: 2.5, nextReview: 0 });
+      }
+      saveState(); closeWordModal(); renderAll();
+    }
+
+    function deleteWord(wordId) {
+      const deck = getActiveDeck(); if (!deck) return;
+      deck.words = deck.words.filter(w => w.id !== wordId);
+      saveState(); renderAll();
+    }
+    function deleteCurrentDeck() {
+      if (state.decks.length <= 1) return alert('Cần giữ lại ít nhất 1 bộ từ.');
+      if (!confirm('Bạn có chắc muốn xóa bộ từ này?')) return;
+      state.decks = state.decks.filter(d => d.id !== state.activeDeckId);
+      state.activeDeckId = state.decks[0].id; state.wordIndex = 0;
+      saveState(); renderAll();
+    }
+
+    function launchConfetti() {
+      const c = document.getElementById('confettiCanvas'), cx = c.getContext('2d');
+      c.width = window.innerWidth; c.height = window.innerHeight;
+      const colors = ['#ec4899', '#8b5cf6', '#10b981', '#f59e0b', '#3b82f6'];
+      const particles = Array.from({ length: 55 }, () => ({ x: c.width / 2, y: c.height * 0.65, vx: (Math.random() - 0.5) * 14, vy: Math.random() * -14 - 4, size: Math.random() * 7 + 4, color: colors[Math.floor(Math.random() * colors.length)], life: 60 }));
+      function frame() {
+        cx.clearRect(0, 0, c.width, c.height); let alive = false;
+        particles.forEach(p => { if (p.life <= 0) return; alive = true; p.x += p.vx; p.y += p.vy; p.vy += 0.45; p.life--; cx.fillStyle = p.color; cx.fillRect(p.x, p.y, p.size, p.size); });
+        if (alive) requestAnimationFrame(frame); else cx.clearRect(0, 0, c.width, c.height);
+      }
+      frame();
+    }
+
+    function escapeHtml(str) { return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
+    function escapeAttr(str) { return String(str || '').replace(/'/g, "\\'").replace(/"/g, '&quot;'); }
+
+    // ==================== INIT ====================
+    document.getElementById('authPassword').addEventListener('keydown', e => { if (e.key === 'Enter') handleAuthSubmit(); });
+    checkExistingSession();
+  </script>
+</body>
+</html>
